@@ -3,7 +3,7 @@
  * Plugin Name:       FrostBanner – Cookie Consent Banner
  * Plugin URI:        https://frostbanner.com
  * Description:       Adds the FrostBanner cookie consent banner to your site. Blocks trackers until visitors agree, sends Google Consent Mode v2 signals and keeps a consent log.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            automate-ai.pt
@@ -19,11 +19,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'FROSTBANNER_VERSION', '1.0.0' );
+define( 'FROSTBANNER_VERSION', '1.1.0' );
 define( 'FROSTBANNER_OPTION', 'frostbanner_site_id' );
 define( 'FROSTBANNER_SCRIPT_URL', 'https://app.frostbanner.com/v1/fb.js' );
 define( 'FROSTBANNER_CONSENT_URL', 'https://app.frostbanner.com/v1/consent' );
 define( 'FROSTBANNER_DASHBOARD_URL', 'https://app.frostbanner.com/app/' );
+define( 'FROSTBANNER_CONNECT_TTL', 30 * MINUTE_IN_SECONDS );
 
 /**
  * Returns the saved site ID, or an empty string when the banner is not set up.
@@ -157,33 +158,134 @@ function frostbanner_add_settings_page() {
 add_action( 'admin_menu', 'frostbanner_add_settings_page' );
 
 /**
+ * Host name of this site, as the FrostBanner service expects it (no "www.").
+ *
+ * @return string
+ */
+function frostbanner_site_host() {
+	$host = wp_parse_url( home_url(), PHP_URL_HOST );
+	$host = is_string( $host ) ? strtolower( $host ) : '';
+	return preg_replace( '/^www\./', '', $host );
+}
+
+/**
+ * Transient key for the connect request of the current user.
+ *
+ * @return string
+ */
+function frostbanner_connect_key() {
+	return 'frostbanner_connect_' . get_current_user_id();
+}
+
+/**
+ * Starts "Connect to FrostBanner": opens the FrostBanner dashboard, which creates the site
+ * (or finds it) and sends the site ID back to frostbanner_connected().
+ * Runs only when an administrator clicks the button.
+ */
+function frostbanner_connect() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'frostbanner' ), 403 );
+	}
+	check_admin_referer( 'frostbanner_connect' );
+
+	$state = wp_generate_password( 32, false, false );
+	set_transient( frostbanner_connect_key(), $state, FROSTBANNER_CONNECT_TTL );
+
+	$url = add_query_arg(
+		array(
+			'connect' => 'wp',
+			'domain'  => rawurlencode( frostbanner_site_host() ),
+			'return'  => rawurlencode( admin_url( 'admin-post.php?action=frostbanner_connected' ) ),
+			'state'   => $state,
+		),
+		FROSTBANNER_DASHBOARD_URL
+	);
+	wp_redirect( $url ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- the FrostBanner dashboard is an external, fixed URL.
+	exit;
+}
+add_action( 'admin_post_frostbanner_connect', 'frostbanner_connect' );
+
+/**
+ * Receives the site ID from the FrostBanner dashboard and saves it.
+ */
+function frostbanner_connected() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'frostbanner' ), 403 );
+	}
+	$back     = admin_url( 'options-general.php?page=frostbanner' );
+	$expected = get_transient( frostbanner_connect_key() );
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- protected by the one-time state value below.
+	$state = isset( $_GET['fb_state'] ) ? sanitize_text_field( wp_unslash( $_GET['fb_state'] ) ) : '';
+	$site  = isset( $_GET['fb_site'] ) ? sanitize_text_field( wp_unslash( $_GET['fb_site'] ) ) : '';
+	$error = isset( $_GET['fb_error'] ) ? sanitize_key( wp_unslash( $_GET['fb_error'] ) ) : '';
+	// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+	if ( ! is_string( $expected ) || '' === $state || ! hash_equals( $expected, $state ) ) {
+		wp_safe_redirect( add_query_arg( 'frostbanner', 'expired', $back ) );
+		exit;
+	}
+	delete_transient( frostbanner_connect_key() );
+
+	if ( '' !== $error ) {
+		wp_safe_redirect( add_query_arg( 'frostbanner', 'cancelled', $back ) );
+		exit;
+	}
+	if ( ! preg_match( '/^[a-z0-9-]{3,64}$/', $site ) ) {
+		wp_safe_redirect( add_query_arg( 'frostbanner', 'failed', $back ) );
+		exit;
+	}
+	update_option( FROSTBANNER_OPTION, $site );
+	wp_safe_redirect( add_query_arg( 'frostbanner', 'connected', $back ) );
+	exit;
+}
+add_action( 'admin_post_frostbanner_connected', 'frostbanner_connected' );
+
+/**
  * Renders the settings page.
  */
 function frostbanner_render_settings_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
 	}
-	$site_id = frostbanner_get_site_id();
+	$site_id     = frostbanner_get_site_id();
+	$connect_url = wp_nonce_url( admin_url( 'admin-post.php?action=frostbanner_connect' ), 'frostbanner_connect' );
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+	$result   = isset( $_GET['frostbanner'] ) ? sanitize_key( wp_unslash( $_GET['frostbanner'] ) ) : '';
+	$messages = array(
+		'connected' => array( 'success', __( 'Connected. The banner is now on your site with the default style. Customise it in the FrostBanner dashboard.', 'frostbanner' ) ),
+		'cancelled' => array( 'warning', __( 'Connection cancelled. Nothing was changed.', 'frostbanner' ) ),
+		'expired'   => array( 'error', __( 'The connection request expired or was already used. Please click "Connect to FrostBanner" again.', 'frostbanner' ) ),
+		'failed'    => array( 'error', __( 'FrostBanner did not return a valid site ID. Please try again or enter the site ID by hand.', 'frostbanner' ) ),
+	);
 	?>
 	<div class="wrap">
 		<h1><?php esc_html_e( 'FrostBanner', 'frostbanner' ); ?></h1>
 
-		<p>
-			<?php esc_html_e( 'FrostBanner is an external service. To use this plugin you need a FrostBanner account (a free plan is available).', 'frostbanner' ); ?>
-		</p>
-		<ol>
-			<li>
-				<?php
-				printf(
-					/* translators: %s: link to the FrostBanner dashboard */
-					esc_html__( 'Sign up at %s and add this website.', 'frostbanner' ),
-					'<a href="' . esc_url( FROSTBANNER_DASHBOARD_URL ) . '" target="_blank" rel="noopener noreferrer">app.frostbanner.com</a>'
-				);
-				?>
-			</li>
-			<li><?php esc_html_e( 'Copy the site ID from the Install tab and paste it below.', 'frostbanner' ); ?></li>
-			<li><?php esc_html_e( 'Choose the style, texts and categories in the FrostBanner dashboard. Changes appear on your site without changing this plugin.', 'frostbanner' ); ?></li>
-		</ol>
+		<?php if ( isset( $messages[ $result ] ) ) : ?>
+			<div class="notice notice-<?php echo esc_attr( $messages[ $result ][0] ); ?> is-dismissible"><p><?php echo esc_html( $messages[ $result ][1] ); ?></p></div>
+		<?php endif; ?>
+
+		<?php if ( '' === $site_id ) : ?>
+			<div class="card" style="max-width:640px">
+				<h2><?php esc_html_e( 'Connect your site', 'frostbanner' ); ?></h2>
+				<p><?php esc_html_e( 'FrostBanner is an external service with a free plan. Click the button, sign in with Google, GitHub or your email, and your site is added and connected automatically.', 'frostbanner' ); ?></p>
+				<p><a class="button button-primary button-hero" href="<?php echo esc_url( $connect_url ); ?>"><?php esc_html_e( 'Connect to FrostBanner', 'frostbanner' ); ?></a></p>
+				<p class="description">
+					<?php
+					printf(
+						/* translators: %s: this site's domain */
+						esc_html__( 'Opens app.frostbanner.com and sends it this site\'s domain (%s) and the address to return to.', 'frostbanner' ),
+						'<code>' . esc_html( frostbanner_site_host() ) . '</code>'
+					);
+					?>
+				</p>
+			</div>
+		<?php else : ?>
+			<h2><?php esc_html_e( 'Status', 'frostbanner' ); ?></h2>
+			<p><?php esc_html_e( 'The banner is active on your public pages.', 'frostbanner' ); ?></p>
+			<p><a class="button button-primary" href="<?php echo esc_url( FROSTBANNER_DASHBOARD_URL ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Customise the banner', 'frostbanner' ); ?></a></p>
+			<p class="description"><?php esc_html_e( 'Style, texts, categories and language are changed in the FrostBanner dashboard. After you publish there, your site updates automatically.', 'frostbanner' ); ?></p>
+		<?php endif; ?>
 
 		<p>
 			<?php
@@ -196,6 +298,7 @@ function frostbanner_render_settings_page() {
 			?>
 		</p>
 
+		<h2><?php echo '' === $site_id ? esc_html__( 'Or enter a site ID by hand', 'frostbanner' ) : esc_html__( 'Site ID', 'frostbanner' ); ?></h2>
 		<form action="options.php" method="post">
 			<?php settings_fields( 'frostbanner' ); ?>
 			<table class="form-table" role="presentation">
@@ -205,17 +308,12 @@ function frostbanner_render_settings_page() {
 					</th>
 					<td>
 						<input type="text" id="frostbanner_site_id" name="<?php echo esc_attr( FROSTBANNER_OPTION ); ?>" value="<?php echo esc_attr( $site_id ); ?>" class="regular-text code" maxlength="64" autocomplete="off" spellcheck="false" />
-						<p class="description"><?php esc_html_e( 'Leave empty to turn the banner off.', 'frostbanner' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Found in the Install tab of the FrostBanner dashboard. Leave empty to turn the banner off.', 'frostbanner' ); ?></p>
 					</td>
 				</tr>
 			</table>
 			<?php submit_button(); ?>
 		</form>
-
-		<?php if ( '' !== $site_id ) : ?>
-			<h2><?php esc_html_e( 'Status', 'frostbanner' ); ?></h2>
-			<p><?php esc_html_e( 'The banner is active on your public pages.', 'frostbanner' ); ?></p>
-		<?php endif; ?>
 
 		<h2><?php esc_html_e( 'Good to know', 'frostbanner' ); ?></h2>
 		<ul class="ul-disc">
@@ -263,7 +361,7 @@ function frostbanner_setup_notice() {
 		'<div class="notice notice-info"><p>%s <a href="%s">%s</a></p></div>',
 		esc_html__( 'FrostBanner is installed but not set up yet.', 'frostbanner' ),
 		esc_url( admin_url( 'options-general.php?page=frostbanner' ) ),
-		esc_html__( 'Add your site ID', 'frostbanner' )
+		esc_html__( 'Connect your site', 'frostbanner' )
 	);
 }
 add_action( 'admin_notices', 'frostbanner_setup_notice' );

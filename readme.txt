@@ -1,18 +1,28 @@
-=== FrostBanner – Cookie Consent Banner ===
+=== FrostBanner – Cookie Banner & Cookie Consent for GDPR, Google Consent Mode v2 ===
 Contributors: frostbanner
-Tags: cookie banner, cookie consent, gdpr, consent mode, privacy
+Tags: cookie banner, cookie consent, cookie notice, gdpr, google consent mode
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Beautiful cookie consent banners that block trackers until visitors agree. Google Consent Mode v2 and a consent log included.
+GDPR cookie banner with a free plan and no pageview limit. Blocks trackers until consent, Google Consent Mode v2, consent log, 29 languages.
 
 == Description ==
 
-FrostBanner adds a cookie consent banner to your WordPress site. You design it in the FrostBanner dashboard and it appears on your site without editing your theme.
+FrostBanner adds a GDPR cookie banner (cookie consent popup) to your WordPress site in about two minutes. Click "Connect", sign in, and the banner is live. It blocks Google Analytics, Meta Pixel, YouTube and Google Maps until the visitor agrees, sends Google Consent Mode v2 signals and records every choice in a consent log.
+
+You design the banner in the FrostBanner dashboard and it appears on your site without editing your theme. It works with any theme and page builder.
+
+= Why FrostBanner =
+
+* **Free plan with no pageview or page limit.** Many cookie banners stop working or ask you to upgrade when your traffic grows. FrostBanner's free plan covers one website with unlimited pageviews.
+* **Looks good out of the box.** 14 modern styles instead of a grey bar at the bottom of the page.
+* **Light.** About 18 KB compressed, no jQuery, no extra database tables on your site.
+* **Honest by default.** "Reject all" is as easy as "Accept all", and nothing optional runs before consent.
+* **Made in Portugal (EU).**
 
 **This plugin connects your site to the FrostBanner service at frostbanner.com.** You need a FrostBanner account to use it. A free plan is available. See "External services" below for what is sent and when.
 
@@ -33,9 +43,10 @@ The banner script is open source (MIT): https://github.com/automatept-ai-pt/fros
 = How to set it up =
 
 1. Install and activate the plugin.
-2. Create an account at https://app.frostbanner.com/app/ and add your website.
-3. Copy the site ID from the Install tab.
-4. In WordPress go to Settings → FrostBanner, paste the site ID and save.
+2. Go to Settings → FrostBanner and click "Connect to FrostBanner".
+3. Sign in with Google, GitHub or your email (a free plan is available). Your site is added and connected automatically, and you come back to WordPress.
+
+The banner appears right away with the default style. Already have a FrostBanner site? You can also paste its site ID by hand in Settings → FrostBanner.
 
 Style, texts, categories and language are changed in the FrostBanner dashboard and published to your site automatically.
 
@@ -51,7 +62,9 @@ Use the shortcode `[frostbanner_settings]` in your footer or cookie policy page 
 
 == External services ==
 
-This plugin relies on the FrostBanner service, operated by automate-ai.pt (Portugal). Nothing is loaded and no data is sent until you save a site ID in Settings → FrostBanner.
+This plugin relies on the FrostBanner service, operated by automate-ai.pt (Portugal). Nothing is loaded and no data is sent until you connect the site or save a site ID in Settings → FrostBanner.
+
+* **Connecting.** Only when an administrator clicks "Connect to FrostBanner", the browser opens `https://app.frostbanner.com/app/` with this site's domain, the WordPress admin address to return to and a one-time security code. After you sign in and confirm, FrostBanner sends the site ID back to that address.
 
 After a site ID is saved:
 
@@ -69,6 +82,10 @@ The free plan shows a small "Powered by FrostBanner" text (not a link) inside th
 
 == Frequently Asked Questions ==
 
+= Is FrostBanner free? =
+
+Yes. The free plan covers one website with no limit on pageviews or pages. It includes script blocking, Google Consent Mode v2, a 30-day consent log and three styles, and shows a small "Powered by FrostBanner" text. The Pro plan costs €5.99 a month or €59 a year (plus VAT) and adds all 14 styles, your own colours, a 12-month consent log with CSV export, automatic language per visitor and removes the text.
+
 = Do I need an account? =
 
 Yes. The banner, its settings and the consent log are provided by the FrostBanner service. A free plan is available at https://app.frostbanner.com/app/.
@@ -80,6 +97,22 @@ No. Without a site ID the plugin does nothing.
 = What is in the paid plan? =
 
 The paid plan is part of the FrostBanner service: for example all 14 styles, your own colours and no "Powered by FrostBanner" text. The plugin itself is the same for everyone and has no locked features. Prices: https://frostbanner.com
+
+= Will it slow down my site? =
+
+The banner script is about 18 KB compressed, has no dependencies and the plugin adds no database tables. It draws the banner inside a Shadow DOM, so it does not load extra CSS into your theme.
+
+= Does it work with caching plugins? =
+
+Yes. The plugin only adds one script to the page. The banner's style and texts are loaded by the visitor's browser from FrostBanner, so you don't need to clear your page cache after changing the banner.
+
+= Does it support Google Consent Mode v2? =
+
+Yes. Before the visitor chooses, FrostBanner sets all Google consent types to "denied" (except security). After the choice it updates analytics_storage, ad_storage, ad_user_data, ad_personalization and the other types to match the accepted categories. Google Analytics 4 and Google Ads tags read these signals.
+
+= Which languages are included? =
+
+Built-in texts in 29 languages: all EU languages plus Norwegian, Catalan, Turkish, Ukrainian and Russian. You can replace every text. On the Pro plan the banner shows each visitor's own language automatically.
 
 = I already added the FrostBanner script by hand. =
 
@@ -102,10 +135,16 @@ FrostBanner is not an IAB TCF / Google-certified CMP, so it is not suitable for 
 
 == Changelog ==
 
+= 1.1.0 =
+* New: "Connect to FrostBanner" button. Sign in and your site is added and connected automatically, no need to copy the site ID.
+
 = 1.0.0 =
 * First release.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Connect your site to FrostBanner with one click.
 
 = 1.0.0 =
 First release.
