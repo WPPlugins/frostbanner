@@ -10,3 +10,5 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 delete_option( 'frostbanner_site_id' );
+delete_option( 'frostbanner_active_since' );
+delete_metadata( 'user', 0, 'frostbanner_review', '', true );

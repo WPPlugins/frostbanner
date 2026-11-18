@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name:       FrostBanner – Cookie Consent Banner
+ * Plugin Name:       FrostBanner – Cookie Banner & Cookie Consent for GDPR, Google Consent Mode v2
  * Plugin URI:        https://frostbanner.com
  * Description:       Adds the FrostBanner cookie consent banner to your site. Blocks trackers until visitors agree, sends Google Consent Mode v2 signals and keeps a consent log.
- * Version:           1.1.0
+ * Version:           1.1.1
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            automate-ai.pt
@@ -19,7 +19,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'FROSTBANNER_VERSION', '1.1.0' );
+define( 'FROSTBANNER_VERSION', '1.1.1' );
+define( 'FROSTBANNER_ACTIVE_SINCE', 'frostbanner_active_since' );
+define( 'FROSTBANNER_REVIEW_META', 'frostbanner_review' );
+define( 'FROSTBANNER_REVIEW_AFTER', 14 * DAY_IN_SECONDS );
+define( 'FROSTBANNER_REVIEW_SNOOZE', 30 * DAY_IN_SECONDS );
+define( 'FROSTBANNER_REVIEW_URL', 'https://wordpress.org/support/plugin/frostbanner/reviews/#new-post' );
 define( 'FROSTBANNER_OPTION', 'frostbanner_site_id' );
 define( 'FROSTBANNER_SCRIPT_URL', 'https://app.frostbanner.com/v1/fb.js' );
 define( 'FROSTBANNER_CONSENT_URL', 'https://app.frostbanner.com/v1/consent' );
@@ -252,7 +257,7 @@ function frostbanner_render_settings_page() {
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
 	$result   = isset( $_GET['frostbanner'] ) ? sanitize_key( wp_unslash( $_GET['frostbanner'] ) ) : '';
 	$messages = array(
-		'connected' => array( 'success', __( 'Connected. The banner is now on your site with the default style. Customise it in the FrostBanner dashboard.', 'frostbanner' ) ),
+		'connected' => array( 'success', __( 'Connected. The banner is now on your site. Change its style and texts in the FrostBanner dashboard.', 'frostbanner' ) ),
 		'cancelled' => array( 'warning', __( 'Connection cancelled. Nothing was changed.', 'frostbanner' ) ),
 		'expired'   => array( 'error', __( 'The connection request expired or was already used. Please click "Connect to FrostBanner" again.', 'frostbanner' ) ),
 		'failed'    => array( 'error', __( 'FrostBanner did not return a valid site ID. Please try again or enter the site ID by hand.', 'frostbanner' ) ),
@@ -268,7 +273,7 @@ function frostbanner_render_settings_page() {
 		<?php if ( '' === $site_id ) : ?>
 			<div class="card" style="max-width:640px">
 				<h2><?php esc_html_e( 'Connect your site', 'frostbanner' ); ?></h2>
-				<p><?php esc_html_e( 'FrostBanner is an external service with a free plan. Click the button, sign in with Google, GitHub or your email, and your site is added and connected automatically.', 'frostbanner' ); ?></p>
+				<p><?php esc_html_e( 'FrostBanner is an external service with a free plan. Click the button and sign in with Google, GitHub or your email. Your site is connected automatically: it is added to your account, or the existing one is used if you added it before.', 'frostbanner' ); ?></p>
 				<p><a class="button button-primary button-hero" href="<?php echo esc_url( $connect_url ); ?>"><?php esc_html_e( 'Connect to FrostBanner', 'frostbanner' ); ?></a></p>
 				<p class="description">
 					<?php
@@ -365,3 +370,88 @@ function frostbanner_setup_notice() {
 	);
 }
 add_action( 'admin_notices', 'frostbanner_setup_notice' );
+
+/**
+ * Remembers when the banner became active on this site, for the review reminder.
+ */
+function frostbanner_mark_active_since() {
+	if ( '' !== frostbanner_get_site_id() && ! get_option( FROSTBANNER_ACTIVE_SINCE ) ) {
+		update_option( FROSTBANNER_ACTIVE_SINCE, time(), false );
+	}
+}
+add_action( 'admin_init', 'frostbanner_mark_active_since' );
+
+/**
+ * Whether the review reminder should be shown to the current user now.
+ *
+ * @return bool
+ */
+function frostbanner_should_ask_review() {
+	if ( '' === frostbanner_get_site_id() || ! current_user_can( 'manage_options' ) ) {
+		return false;
+	}
+	$since = (int) get_option( FROSTBANNER_ACTIVE_SINCE, 0 );
+	if ( ! $since || time() - $since < FROSTBANNER_REVIEW_AFTER ) {
+		return false;
+	}
+	$state = get_user_meta( get_current_user_id(), FROSTBANNER_REVIEW_META, true );
+	if ( 'done' === $state ) {
+		return false;
+	}
+	if ( is_numeric( $state ) && time() < (int) $state ) {
+		return false;
+	}
+	return true;
+}
+
+/**
+ * Asks, once the banner has worked for two weeks, for a review on WordPress.org.
+ * Shown only on the Dashboard, Plugins and FrostBanner screens, to administrators.
+ * "Maybe later" hides it for 30 days, the other two buttons for good.
+ */
+function frostbanner_review_notice() {
+	if ( ! frostbanner_should_ask_review() ) {
+		return;
+	}
+	$screen = get_current_screen();
+	if ( ! $screen || ! in_array( $screen->id, array( 'plugins', 'dashboard', 'settings_page_frostbanner' ), true ) ) {
+		return;
+	}
+	$link = function ( $answer ) {
+		return wp_nonce_url( admin_url( 'admin-post.php?action=frostbanner_review&answer=' . $answer ), 'frostbanner_review' );
+	};
+	?>
+	<div class="notice notice-info">
+		<p><strong><?php esc_html_e( 'FrostBanner has been protecting your visitors\' privacy for two weeks.', 'frostbanner' ); ?></strong>
+		<?php esc_html_e( 'If it works well for you, a short review on WordPress.org would help a lot. It helps other site owners find a simple cookie banner.', 'frostbanner' ); ?></p>
+		<p>
+			<a class="button button-primary" href="<?php echo esc_url( $link( 'review' ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Leave a review', 'frostbanner' ); ?></a>
+			<a class="button" href="<?php echo esc_url( $link( 'later' ) ); ?>"><?php esc_html_e( 'Maybe later', 'frostbanner' ); ?></a>
+			<a href="<?php echo esc_url( $link( 'never' ) ); ?>" style="margin-left:8px"><?php esc_html_e( 'Don\'t ask again', 'frostbanner' ); ?></a>
+		</p>
+	</div>
+	<?php
+}
+add_action( 'admin_notices', 'frostbanner_review_notice' );
+
+/**
+ * Handles the review reminder buttons.
+ */
+function frostbanner_review_answer() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'frostbanner' ), 403 );
+	}
+	check_admin_referer( 'frostbanner_review' );
+	$answer = isset( $_GET['answer'] ) ? sanitize_key( wp_unslash( $_GET['answer'] ) ) : '';
+	$value  = 'later' === $answer ? time() + FROSTBANNER_REVIEW_SNOOZE : 'done';
+	update_user_meta( get_current_user_id(), FROSTBANNER_REVIEW_META, $value );
+
+	if ( 'review' === $answer ) {
+		wp_redirect( FROSTBANNER_REVIEW_URL ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- fixed WordPress.org address.
+		exit;
+	}
+	$back = wp_get_referer();
+	wp_safe_redirect( $back ? $back : admin_url() );
+	exit;
+}
+add_action( 'admin_post_frostbanner_review', 'frostbanner_review_answer' );

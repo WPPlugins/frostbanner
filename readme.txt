@@ -4,7 +4,7 @@ Tags: cookie banner, cookie consent, cookie notice, gdpr, google consent mode
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -135,6 +135,10 @@ FrostBanner is not an IAB TCF / Google-certified CMP, so it is not suitable for 
 
 == Changelog ==
 
+= 1.1.1 =
+* New: after two weeks, a one-time reminder on the Dashboard and Plugins screens asking for a review. "Maybe later" hides it for 30 days, "Don't ask again" for good.
+* Improved: clearer connection texts when your site is already in your FrostBanner account.
+
 = 1.1.0 =
 * New: "Connect to FrostBanner" button. Sign in and your site is added and connected automatically, no need to copy the site ID.
 
@@ -142,6 +146,9 @@ FrostBanner is not an IAB TCF / Google-certified CMP, so it is not suitable for 
 * First release.
 
 == Upgrade Notice ==
+
+= 1.1.1 =
+Clearer connection texts and an optional review reminder.
 
 = 1.1.0 =
 Connect your site to FrostBanner with one click.
