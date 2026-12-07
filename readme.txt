@@ -4,15 +4,15 @@ Tags: cookie banner, cookie consent, cookie notice, gdpr, google consent mode
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-GDPR cookie banner with a free plan and no pageview limit. Blocks trackers until consent, Google Consent Mode v2, consent log, 29 languages.
+GDPR cookie banner, free plan with no pageview limit. Holds back the scripts you mark until consent, Google Consent Mode v2, consent log.
 
 == Description ==
 
-FrostBanner adds a GDPR cookie banner (cookie consent popup) to your WordPress site in about two minutes. Click "Connect", sign in, and the banner is live. It blocks Google Analytics, Meta Pixel, YouTube and Google Maps until the visitor agrees, sends Google Consent Mode v2 signals and records every choice in a consent log.
+FrostBanner adds a GDPR cookie banner (cookie consent popup) to your WordPress site in about two minutes. Click "Connect", sign in, and the banner is live. It sends Google Consent Mode v2 signals and records every choice in a consent log. Scripts and iframes you mark (Google Analytics, Meta Pixel, YouTube, Google Maps or any other) wait until the visitor agrees: see "Block a script until consent" below. The banner does not find or block trackers on its own, so tracking added by your theme or by other plugins (for example MonsterInsights or PixelYourSite) keeps loading until you mark it. Step-by-step guide: https://frostbanner.com/guides/wordpress-cookie-banner/
 
 You design the banner in the FrostBanner dashboard and it appears on your site without editing your theme. It works with any theme and page builder.
 
@@ -21,7 +21,7 @@ You design the banner in the FrostBanner dashboard and it appears on your site w
 * **Free plan with no pageview or page limit.** Many cookie banners stop working or ask you to upgrade when your traffic grows. FrostBanner's free plan covers one website with unlimited pageviews.
 * **Looks good out of the box.** 14 modern styles instead of a grey bar at the bottom of the page.
 * **Light.** About 18 KB compressed, no jQuery, no extra database tables on your site.
-* **Honest by default.** "Reject all" is as easy as "Accept all", and nothing optional runs before consent.
+* **Honest by default.** "Reject all" is as easy as "Accept all", and nothing you mark runs before consent.
 * **Made in Portugal (EU).**
 
 **This plugin connects your site to the FrostBanner service at frostbanner.com.** You need a FrostBanner account to use it. A free plan is available. See "External services" below for what is sent and when.
@@ -30,15 +30,15 @@ You design the banner in the FrostBanner dashboard and it appears on your site w
 
 * 14 styles in 6 shapes: corner card, bottom bar, centred window, pill, chat message and card with image
 * Light, dark and tinted themes, your own colour
-* Blocks scripts until consent: Google Analytics, Meta Pixel and anything else you mark with a category
-* Blocks YouTube, Google Maps and other iframes until consent, with an "Allow and show" placeholder
+* Blocks the scripts you mark with a category until consent: Google Analytics, Meta Pixel or any other
+* Blocks the YouTube, Google Maps and other iframes you mark until consent, with an "Allow and show" placeholder
 * Google Consent Mode v2 signals
 * Equal "Accept all" and "Reject all" buttons, granular categories, a floating button to change the choice at any time
 * Consent log with CSV export, in your FrostBanner dashboard
 * Built-in texts in 29 languages (all EU languages plus Norwegian, Catalan, Turkish, Ukrainian and Russian), all texts can be replaced
 * About 18 KB compressed, no dependencies, does not touch your site's CSS (Shadow DOM)
 
-The banner script is open source (MIT): https://github.com/automatept-ai-pt/frostbanner
+The banner script is open source (MIT): https://github.com/abelhai-studio/frostbanner
 
 = How to set it up =
 
@@ -52,7 +52,7 @@ Style, texts, categories and language are changed in the FrostBanner dashboard a
 
 = Block a script until consent =
 
-Change the script type to `text/plain` and add its category. FrostBanner runs it only after the visitor accepts that category:
+FrostBanner blocks only the scripts you mark. Change the script type to `text/plain` and add its category. FrostBanner runs it only after the visitor accepts that category:
 
 `<script type="text/plain" data-category="analytics" src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXX" async></script>`
 
@@ -62,7 +62,7 @@ Use the shortcode `[frostbanner_settings]` in your footer or cookie policy page 
 
 == External services ==
 
-This plugin relies on the FrostBanner service, operated by automate-ai.pt (Portugal). Nothing is loaded and no data is sent until you connect the site or save a site ID in Settings → FrostBanner.
+This plugin relies on the FrostBanner service, operated by Abelhai, abelhai.com (Portugal). Nothing is loaded and no data is sent until you connect the site or save a site ID in Settings → FrostBanner.
 
 * **Connecting.** Only when an administrator clicks "Connect to FrostBanner", the browser opens `https://app.frostbanner.com/app/` with this site's domain, the WordPress admin address to return to and a one-time security code. After you sign in and confirm, FrostBanner sends the site ID back to that address.
 
@@ -84,7 +84,7 @@ The free plan shows a small "Powered by FrostBanner" text (not a link) inside th
 
 = Is FrostBanner free? =
 
-Yes. The free plan covers one website with no limit on pageviews or pages. It includes script blocking, Google Consent Mode v2, a 30-day consent log and three styles, and shows a small "Powered by FrostBanner" text. The Pro plan costs €5.99 a month or €59 a year (plus VAT) and adds all 14 styles, your own colours, a 12-month consent log with CSV export, automatic language per visitor and removes the text.
+Yes. The free plan covers one website with no limit on pageviews or pages. It includes script blocking, Google Consent Mode v2, a 30-day consent log and three styles, and shows a small "Powered by FrostBanner" text. The Pro plan costs €5.99 a month or €59 a year (plus VAT) and adds all 14 styles, your own colours, a 12-month consent log with CSV export, automatic language per visitor and removes the text. One Pro subscription covers one website.
 
 = Do I need an account? =
 
@@ -120,7 +120,7 @@ Remove the manual script (from your theme or a code snippet plugin) before you s
 
 = Does it make my site GDPR-compliant? =
 
-FrostBanner helps you collect valid consent: nothing optional runs before consent, rejecting is as easy as accepting and every decision is recorded. You remain responsible for listing the cookies your site uses and for your cookie policy. This is not legal advice.
+FrostBanner helps you collect valid consent: the scripts and iframes you mark do not run before consent, rejecting is as easy as accepting and every decision is recorded. You remain responsible for listing the cookies your site uses and for your cookie policy. This is not legal advice.
 
 = Can I use it with Google AdSense? =
 
@@ -135,6 +135,9 @@ FrostBanner is not an IAB TCF / Google-certified CMP, so it is not suitable for 
 
 == Changelog ==
 
+= 1.1.2 =
+* Readme: states plainly that FrostBanner blocks only the scripts and iframes you mark, and links the guide. No code changes.
+
 = 1.1.1 =
 * New: after two weeks, a one-time reminder on the Dashboard and Plugins screens asking for a review. "Maybe later" hides it for 30 days, "Don't ask again" for good.
 * Improved: clearer connection texts when your site is already in your FrostBanner account.
@@ -146,6 +149,9 @@ FrostBanner is not an IAB TCF / Google-certified CMP, so it is not suitable for 
 * First release.
 
 == Upgrade Notice ==
+
+= 1.1.2 =
+Clearer description of what the banner blocks. No code changes.
 
 = 1.1.1 =
 Clearer connection texts and an optional review reminder.
