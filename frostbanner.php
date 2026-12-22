@@ -3,11 +3,11 @@
  * Plugin Name:       FrostBanner – Cookie Banner & Cookie Consent for GDPR, Google Consent Mode v2
  * Plugin URI:        https://frostbanner.com
  * Description:       Adds the FrostBanner cookie consent banner to your site. Blocks trackers until visitors agree, sends Google Consent Mode v2 signals and keeps a consent log.
- * Version:           1.1.2
+ * Version:           1.1.3
  * Requires at least: 6.3
  * Requires PHP:      7.4
- * Author:            automate-ai.pt
- * Author URI:        https://automate-ai.pt
+ * Author:            Abelhai
+ * Author URI:        https://abelhai.com
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       frostbanner
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'FROSTBANNER_VERSION', '1.1.2' );
+define( 'FROSTBANNER_VERSION', '1.1.3' );
 define( 'FROSTBANNER_ACTIVE_SINCE', 'frostbanner_active_since' );
 define( 'FROSTBANNER_REVIEW_META', 'frostbanner_review' );
 define( 'FROSTBANNER_REVIEW_AFTER', 14 * DAY_IN_SECONDS );

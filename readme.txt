@@ -2,9 +2,9 @@
 Contributors: frostbanner
 Tags: cookie banner, cookie consent, cookie notice, gdpr, google consent mode
 Requires at least: 6.3
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.2
+Stable tag: 1.1.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -13,6 +13,8 @@ GDPR cookie banner, free plan with no pageview limit. Holds back the scripts you
 == Description ==
 
 FrostBanner adds a GDPR cookie banner (cookie consent popup) to your WordPress site in about two minutes. Click "Connect", sign in, and the banner is live. It sends Google Consent Mode v2 signals and records every choice in a consent log. Scripts and iframes you mark (Google Analytics, Meta Pixel, YouTube, Google Maps or any other) wait until the visitor agrees: see "Block a script until consent" below. The banner does not find or block trackers on its own, so tracking added by your theme or by other plugins (for example MonsterInsights or PixelYourSite) keeps loading until you mark it. Step-by-step guide: https://frostbanner.com/guides/wordpress-cookie-banner/
+
+Not sure what to mark? The free scanner at https://frostbanner.com/scan/ opens one page of your site like a new visitor and lists the cookies and trackers that load before consent. No account needed. After you mark them, scan again to check that they wait.
 
 You design the banner in the FrostBanner dashboard and it appears on your site without editing your theme. It works with any theme and page builder.
 
@@ -86,6 +88,10 @@ The free plan shows a small "Powered by FrostBanner" text (not a link) inside th
 
 Yes. The free plan covers one website with no limit on pageviews or pages. It includes script blocking, Google Consent Mode v2, a 30-day consent log and three styles, and shows a small "Powered by FrostBanner" text. The Pro plan costs €5.99 a month or €59 a year (plus VAT) and adds all 14 styles, your own colours, a 12-month consent log with CSV export, automatic language per visitor and removes the text. One Pro subscription covers one website.
 
+= Can I connect several websites? =
+
+Yes. One FrostBanner account can hold several websites, and you manage them all in one dashboard. You get one free website per account; each additional website gets its own Pro subscription. Install the plugin on each site and click "Connect to FrostBanner": if your free website is another one, the dashboard offers Pro for this site, and after paying you finish connecting there. If that takes longer than 30 minutes, click "Connect to FrostBanner" in WordPress again.
+
 = Do I need an account? =
 
 Yes. The banner, its settings and the consent log are provided by the FrostBanner service. A free plan is available at https://app.frostbanner.com/app/.
@@ -124,7 +130,7 @@ FrostBanner helps you collect valid consent: the scripts and iframes you mark do
 
 = Can I use it with Google AdSense? =
 
-FrostBanner is not an IAB TCF / Google-certified CMP, so it is not suitable for sites that show Google AdSense or Ad Manager ads to visitors in the EEA, the UK or Switzerland.
+Not for personalized ads. Google shows personalized AdSense and Ad Manager ads to visitors in the EEA, the UK and Switzerland only through a Google-certified consent platform with IAB TCF, and FrostBanner is not certified. Without one, Google may still show non-personalized or limited ads, which usually earn much less. For Google Analytics, Google Ads conversion tracking, Meta Pixel and similar tools FrostBanner works as described, including Google Consent Mode v2.
 
 == Screenshots ==
 
@@ -134,6 +140,11 @@ FrostBanner is not an IAB TCF / Google-certified CMP, so it is not suitable for 
 4. Install tab in the FrostBanner dashboard with your site ID.
 
 == Changelog ==
+
+= 1.1.3 =
+* Tested with WordPress 7.2.
+* Plugin author is now Abelhai (abelhai.com).
+* Readme: clearer note about Google AdSense.
 
 = 1.1.2 =
 * Readme: states plainly that FrostBanner blocks only the scripts and iframes you mark, and links the guide. No code changes.
@@ -149,6 +160,9 @@ FrostBanner is not an IAB TCF / Google-certified CMP, so it is not suitable for 
 * First release.
 
 == Upgrade Notice ==
+
+= 1.1.3 =
+Tested with WordPress 7.2. New plugin author name and a clearer note about Google AdSense. No functional changes.
 
 = 1.1.2 =
 Clearer description of what the banner blocks. No code changes.
